@@ -9,12 +9,16 @@
 #include <cmath>
 #include <numeric>
 
-namespace acn{
-	static auto Score_of(double const cost, double const pivot, double const power)->double;
+namespace{
+	namespace inner{
+		using namespace acn;
+
+		auto Score_of(double const cost, double const pivot, double const power)->double;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Score_of(double const cost, double const pivot, double const power)->double{
+auto inner::Score_of(double const cost, double const pivot, double const power)->double{
 	static double constexpr Enough = 0.9, Floor = 0.25, Slope = 0.1;
 	static double const Half_pi = std::acos(0.0);
 
@@ -31,11 +35,11 @@ auto acn::Score_of(double const cost, double const pivot, double const power)->d
 auto acn::subjects_of(Cost const &cost, double const nof_tokens)->std::array<Subject, 5>{
 	return
 		{
-			Subject{ "load", Score_of(cost.load / nof_tokens, 24.53, 2.1) },
-			Subject{ "naming", Score_of(cost.naming / nof_tokens, 0.01731, 2.0) },
-			Subject{ "chunk", Score_of(cost.chunk / nof_tokens, 300.6, 2.9) },
-			Subject{ "volume", Score_of(cost.volume / nof_tokens, 1.698, 4.0) },
-			Subject{ "depth", Score_of(cost.depth / nof_tokens, 1.2154, 2.0) }
+			Subject{ "load", inner::Score_of(cost.load / nof_tokens, 24.53, 2.1) },
+			Subject{ "naming", inner::Score_of(cost.naming / nof_tokens, 0.01731, 2.0) },
+			Subject{ "chunk", inner::Score_of(cost.chunk / nof_tokens, 300.6, 2.9) },
+			Subject{ "volume", inner::Score_of(cost.volume / nof_tokens, 1.698, 4.0) },
+			Subject{ "depth", inner::Score_of(cost.depth / nof_tokens, 1.2154, 2.0) }
 		}
 	;
 }

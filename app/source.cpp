@@ -10,20 +10,27 @@
 #include <iterator>
 #include <stdexcept>
 
-namespace acn{
-	static auto Read(std::string const &path)->std::string;
-	static auto Errors_of(CXTranslationUnit const unit)->std::string;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto Parse(
-		std::string const &path, std::vector<std::string> const &flags
-	)->std::shared_ptr<CXTranslationUnitImpl>;
+		auto Read(std::string const &path)->std::string;
+		auto Errors_of(CXTranslationUnit const unit)->std::string;
 
-	static auto Inactive_spans(CXTranslationUnit const unit, char const *path)->std::vector<Span>;
-	static auto Directive_end(std::string const &text, std::size_t from)->unsigned;
-	static auto Tokenize(CXTranslationUnit const unit)->Tokens;
-	static auto Compiled(Tokens const &all, Source const &src)->Tokens;
-	static auto Asserts_of(Tokens const &tokens)->std::vector<Assertion>;
-	static auto Without(Tokens const &tokens, std::vector<Assertion> const &asserts)->Tokens;
+		auto Parse(
+			std::string const &path, std::vector<std::string> const &flags
+		)->std::shared_ptr<CXTranslationUnitImpl>;
+
+		auto Inactive_spans(
+			CXTranslationUnit const unit, char const * const path
+		)->std::vector<Span>;
+
+		auto Directive_end(std::string const &text, std::size_t from)->unsigned;
+		auto Tokenize(CXTranslationUnit const unit)->Tokens;
+		auto Compiled(Tokens const &all, Source const &src)->Tokens;
+		auto Asserts_of(Tokens const &tokens)->std::vector<Assertion>;
+		auto Without(Tokens const &tokens, std::vector<Assertion> const &asserts)->Tokens;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
@@ -137,7 +144,7 @@ auto acn::joined(Token_itr itr, Token_itr const end)->std::string{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Read(std::string const &path)->std::string{
+auto inner::Read(std::string const &path)->std::string{
 	std::ifstream in(path, std::ios::binary);
 
 	if(!in){
@@ -147,7 +154,7 @@ auto acn::Read(std::string const &path)->std::string{
 	return std::string{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
 }
 
-auto acn::Errors_of(CXTranslationUnit const unit)->std::string{
+auto inner::Errors_of(CXTranslationUnit const unit)->std::string{
 	std::string res;
 
 	for( unsigned i = 0; i != clang_getNumDiagnostics(unit); ++i ){
@@ -165,7 +172,7 @@ auto acn::Errors_of(CXTranslationUnit const unit)->std::string{
 	return res;
 }
 
-auto acn::Parse(
+auto inner::Parse(
 	std::string const &path, std::vector<std::string> const &flags
 )->std::shared_ptr<CXTranslationUnitImpl>{
 	std::vector<char const *> args = { "-xc++", "-std=c++17" };
@@ -201,7 +208,9 @@ auto acn::Parse(
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Inactive_spans(CXTranslationUnit const unit, char const *path)->std::vector<Span>{
+auto inner::Inactive_spans(
+	CXTranslationUnit const unit, char const * const path
+)->std::vector<Span>{
 	CXSourceRangeList * const list = clang_getSkippedRanges( unit, clang_getFile(unit, path) );
 	std::vector<Span> res(list->count);
 
@@ -219,7 +228,7 @@ auto acn::Inactive_spans(CXTranslationUnit const unit, char const *path)->std::v
 	return res;
 }
 
-auto acn::Directive_end(std::string const &text, std::size_t from)->unsigned{
+auto inner::Directive_end(std::string const &text, std::size_t from)->unsigned{
 	do{
 		from = text.find('\n', from + 1);
 	}
@@ -228,7 +237,7 @@ auto acn::Directive_end(std::string const &text, std::size_t from)->unsigned{
 	return static_cast<unsigned>( std::min(from, text.size()) );
 }
 
-auto acn::Tokenize(CXTranslationUnit const unit)->Tokens{
+auto inner::Tokenize(CXTranslationUnit const unit)->Tokens{
 	CXToken *raw;
 	unsigned n;
 
@@ -260,7 +269,7 @@ auto acn::Tokenize(CXTranslationUnit const unit)->Tokens{
 	return res;
 }
 
-auto acn::Compiled(Tokens const &all, Source const &src)->Tokens{
+auto inner::Compiled(Tokens const &all, Source const &src)->Tokens{
 	std::vector<Span> const inactive = Inactive_spans(src.unit.get(), src.path.c_str());
 	Tokens res = {  Token{ 0, 0, "", CXToken_Punctuation }  };
 	unsigned resume = 0;
@@ -286,7 +295,7 @@ auto acn::Compiled(Tokens const &all, Source const &src)->Tokens{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Asserts_of(Tokens const &tokens)->std::vector<Assertion>{
+auto inner::Asserts_of(Tokens const &tokens)->std::vector<Assertion>{
 	std::vector<Assertion> res;
 
 	for(Token_itr itr = tokens.cbegin() + 1; itr != tokens.cend() - 1; ++itr){
@@ -302,7 +311,7 @@ auto acn::Asserts_of(Tokens const &tokens)->std::vector<Assertion>{
 	return res;
 }
 
-auto acn::Without(Tokens const &tokens, std::vector<Assertion> const &asserts)->Tokens{
+auto inner::Without(Tokens const &tokens, std::vector<Assertion> const &asserts)->Tokens{
 	Tokens res;
 
 	std::copy_if(
@@ -321,9 +330,9 @@ auto acn::Without(Tokens const &tokens, std::vector<Assertion> const &asserts)->
 }
 
 auto acn::load(std::string const &path, Load_option const &opt)->Source{
-	Source res{ path, Read(path), Parse(path, opt.flags), {}, {}, 0 };
-	Tokens const compiled = Compiled( Tokenize(res.unit.get()), res );
-	res.asserts = Asserts_of(compiled);
+	Source res{ path, inner::Read(path), inner::Parse(path, opt.flags), {}, {}, 0 };
+	Tokens const compiled = inner::Compiled( inner::Tokenize(res.unit.get()), res );
+	res.asserts = inner::Asserts_of(compiled);
 
 	if(opt.given_asserts){
 		res.asserts.erase(
@@ -337,7 +346,7 @@ auto acn::load(std::string const &path, Load_option const &opt)->Source{
 		);
 	}
 
-	res.tokens = Without(compiled, res.asserts);
+	res.tokens = inner::Without(compiled, res.asserts);
 
 	res.limit
 	= static_cast<unsigned>(

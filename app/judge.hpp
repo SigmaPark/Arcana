@@ -18,7 +18,7 @@ namespace acn{
 	struct Verdict;
 
 	auto program_of(Source source)->Program;
-	auto judge(Program const &program, Program const *base)->Verdict;
+	auto judge(Program const &program, Program const * const base)->Verdict;
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 

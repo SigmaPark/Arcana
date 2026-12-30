@@ -10,16 +10,20 @@
 #include <array>
 #include <set>
 
-namespace acn{
-	static auto Root_of(CXCursor const cursor)->std::string;
-	static auto Bindings_of(Token_itr itr, State const &whole)->std::vector<State>;
-	static auto Handle_of(CXType const type, State const &s, std::string const &path)->State;
-	static auto Declared(Source const &src, Node const &node)->std::vector<State>;
-	static auto Computed_captures(Lambda const &lambda, Source const &src)->std::vector<State>;
-	static auto Members_of(CXCursor const function, Source const &src)->std::vector<State>;
-	static auto Alias_of(Source const &src, Node const &node)->std::vector<Alias>;
-	static auto Index_key(Token_itr const name)->std::string;
-	static auto Split_by_index(State const &s, Token_itr itr, unsigned const end)->State;
+namespace{
+	namespace inner{
+		using namespace acn;
+
+		auto Root_of(CXCursor const cursor)->std::string;
+		auto Bindings_of(Token_itr itr, State const &whole)->std::vector<State>;
+		auto Handle_of(CXType const type, State const &s, std::string const &path)->State;
+		auto Declared(Source const &src, Node const &node)->std::vector<State>;
+		auto Computed_captures(Lambda const &lambda, Source const &src)->std::vector<State>;
+		auto Members_of(CXCursor const function, Source const &src)->std::vector<State>;
+		auto Alias_of(Source const &src, Node const &node)->std::vector<Alias>;
+		auto Index_key(Token_itr const name)->std::string;
+		auto Split_by_index(State const &s, Token_itr itr, unsigned const end)->State;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
@@ -35,7 +39,7 @@ auto acn::is_constexpr(Tokens const &tokens, Node const &node)->bool{
 	return is(itr, "constexpr");
 }
 
-auto acn::Root_of(CXCursor const cursor)->std::string{
+auto inner::Root_of(CXCursor const cursor)->std::string{
 	if( clang_getCursorKind(cursor) == CXCursor_DeclRefExpr ){
 		return name_of(cursor);
 	}
@@ -49,7 +53,7 @@ auto acn::Root_of(CXCursor const cursor)->std::string{
 	return "";
 }
 
-auto acn::Bindings_of(Token_itr itr, State const &whole)->std::vector<State>{
+auto inner::Bindings_of(Token_itr itr, State const &whole)->std::vector<State>{
 	std::vector<State> res;
 
 	while( !is(itr, "[") ){
@@ -65,7 +69,7 @@ auto acn::Bindings_of(Token_itr itr, State const &whole)->std::vector<State>{
 	return res;
 }
 
-auto acn::Handle_of(CXType const type, State const &s, std::string const &path)->State{
+auto inner::Handle_of(CXType const type, State const &s, std::string const &path)->State{
 	CXType const  
 		canonical = clang_getCanonicalType(type),
 		object = is_reference(type) ? clang_getPointeeType(canonical) : canonical
@@ -90,7 +94,7 @@ auto acn::Handle_of(CXType const type, State const &s, std::string const &path)-
 	return res;
 }
 
-auto acn::Declared(Source const &src, Node const &node)->std::vector<State>{
+auto inner::Declared(Source const &src, Node const &node)->std::vector<State>{
 	CXType const type = clang_getCursorType(node.cursor);
 	Token_itr const first = token_at(src.tokens, node.span.from);
 
@@ -135,7 +139,7 @@ auto acn::Declared(Source const &src, Node const &node)->std::vector<State>{
 	;
 }
 
-auto acn::Computed_captures(Lambda const &lambda, Source const &src)->std::vector<State>{
+auto inner::Computed_captures(Lambda const &lambda, Source const &src)->std::vector<State>{
 	std::vector<State> res;
 
 	for(  Token_itr const itr : captures_in( token_at(src.tokens, lambda.whole.from) )  ){
@@ -149,7 +153,7 @@ auto acn::Computed_captures(Lambda const &lambda, Source const &src)->std::vecto
 	return res;
 }
 
-auto acn::Members_of(CXCursor const function, Source const &src)->std::vector<State>{
+auto inner::Members_of(CXCursor const function, Source const &src)->std::vector<State>{
 	return
 		gathered(
 			children_of( clang_getCursorSemanticParent(function) ),
@@ -171,7 +175,7 @@ auto acn::Members_of(CXCursor const function, Source const &src)->std::vector<St
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Index_key(Token_itr const name)->std::string{
+auto inner::Index_key(Token_itr const name)->std::string{
 	static std::set<std::string> const Fixed_members = { "back", "x", "y", "z", "w" };
 
 	if( is(name - 1, "(") && is(name - 2, ">") && is(name - 4, "<") && is(name - 5, "get") ){
@@ -206,7 +210,7 @@ auto acn::Index_key(Token_itr const name)->std::string{
 	return is_fixed ? joined( open + 1, closer(open) ) : "";
 }
 
-auto acn::Split_by_index(State const &s, Token_itr itr, unsigned const end)->State{
+auto inner::Split_by_index(State const &s, Token_itr itr, unsigned const end)->State{
 	std::set<std::string> keys;
 
 	for(; itr->offset < end; ++itr){
@@ -227,7 +231,7 @@ auto acn::Split_by_index(State const &s, Token_itr itr, unsigned const end)->Sta
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Alias_of(Source const &src, Node const &node)->std::vector<Alias>{
+auto inner::Alias_of(Source const &src, Node const &node)->std::vector<Alias>{
 	CXType const type = clang_getCursorType(node.cursor);
 	CXType const origin = clang_getPointeeType( clang_getCanonicalType(type) );
 	std::string const name = name_of(node.cursor);
@@ -252,7 +256,8 @@ auto acn::Alias_of(Source const &src, Node const &node)->std::vector<Alias>{
 auto acn::aliases_of(Source const &src, std::vector<Node> const &nodes)->std::vector<Alias>{
 	return
 		gathered(
-			nodes, [&src](Node const &node)->std::vector<Alias>{ return Alias_of(src, node); }
+			nodes,
+			[&src](Node const &node)->std::vector<Alias>{ return inner::Alias_of(src, node); }
 		)
 	;
 }
@@ -262,15 +267,16 @@ auto acn::states_of(
 	std::vector<Lambda> const &lambdas
 )->std::vector<State>{
 	std::vector<State> const  
-		members = Members_of(function, src),
+		members = inner::Members_of(function, src),
 		declared
 		= gathered(
-			nodes, [&src](Node const &node)->std::vector<State>{ return Declared(src, node); }
+			nodes,
+			[&src](Node const &node)->std::vector<State>{ return inner::Declared(src, node); }
 		),
 		computed
 		= gathered(
 			lambdas,
-			[&src](Lambda const &l)->std::vector<State>{ return Computed_captures(l, src); }
+			[&src](Lambda const &l)->std::vector<State>{ return inner::Computed_captures(l, src); }
 		)
 	;
 
@@ -281,7 +287,7 @@ auto acn::states_of(
 				std::vector<State> states
 			)->std::vector<State>{
 				for(State &s : states){
-					s = Split_by_index(s, first, end);
+					s = inner::Split_by_index(s, first, end);
 				}
 
 				return states;

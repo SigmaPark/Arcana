@@ -11,21 +11,23 @@
 #include <numeric>
 #include <set>
 
-namespace acn{
-	static auto is_own(CXCursor const declaration, std::string const &path)->bool;
-	static auto Unwrapped(CXCursor cursor)->CXCursor;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto Leaves_of_fields(
-		CXCursor const declaration, std::string const &path, int const depth
-	)->int;
+		auto is_own(CXCursor const declaration, std::string const &path)->bool;
+		auto Unwrapped(CXCursor cursor)->CXCursor;
 
-	static auto Leaves_of_arguments(
-		CXType const type, std::string const &path, int const depth
-	)->int;
+		auto Leaves_of_fields(
+			CXCursor const declaration, std::string const &path, int const depth
+		)->int;
+
+		auto Leaves_of_arguments(CXType const type, std::string const &path, int const depth)->int;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::is_own(CXCursor const declaration, std::string const &path)->bool{
+auto inner::is_own(CXCursor const declaration, std::string const &path)->bool{
 	namespace fs = std::filesystem;
 
 	CXFile file;
@@ -50,7 +52,7 @@ auto acn::bare_name(CXType const type)->std::string{
 	return res.compare(0, 6, "const ") == 0 ? res.substr(6) : res;
 }
 
-auto acn::Leaves_of_fields(
+auto inner::Leaves_of_fields(
 	CXCursor const declaration, std::string const &path, int const depth
 )->int{
 	std::vector<CXCursor> const members = children_of(declaration);
@@ -68,7 +70,7 @@ auto acn::Leaves_of_fields(
 	;
 }
 
-auto acn::Leaves_of_arguments(CXType const type, std::string const &path, int const depth)->int{
+auto inner::Leaves_of_arguments(CXType const type, std::string const &path, int const depth)->int{
 	static std::set<std::string> const Bundles = { "optional", "pair", "tuple", "variant" };
 
 	std::string const name = name_of( clang_getTypeDeclaration(type) ), bare = bare_name(type);
@@ -100,9 +102,10 @@ auto acn::nof_leaves(CXType const type, std::string const &path, int const depth
 		std::max(
 			1,
 			depth > Max_depth ? 1
-			: is_own(declaration, path) ? Leaves_of_fields(declaration, path, depth + 1)
+			: inner::is_own(declaration, path)
+			? inner::Leaves_of_fields(declaration, path, depth + 1)
 			: bare_name(type).compare(0, 5, "std::") != 0 ? 1
-			: Leaves_of_arguments(canonical, path, depth + 1)
+			: inner::Leaves_of_arguments(canonical, path, depth + 1)
 		)
 	;
 }
@@ -113,7 +116,7 @@ auto acn::is_reference(CXType const type)->bool{
 	return kind == CXType_LValueReference || kind == CXType_RValueReference;
 }
 
-auto acn::Unwrapped(CXCursor cursor)->CXCursor{
+auto inner::Unwrapped(CXCursor cursor)->CXCursor{
 	while(
 		clang_getCursorKind(cursor) == CXCursor_UnexposedExpr
 		|| clang_getCursorKind(cursor) == CXCursor_ParenExpr
@@ -145,7 +148,7 @@ auto acn::makes_temporary(CXCursor const variable, Tokens const &tokens)->bool{
 		return false;
 	}
 
-	CXCursor const init = Unwrapped(written);
+	CXCursor const init = inner::Unwrapped(written);
 	CXCursorKind const kind = clang_getCursorKind(init);
 	CXType const type = clang_getCursorType(init);
 

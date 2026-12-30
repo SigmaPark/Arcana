@@ -8,25 +8,27 @@
 
 #include <algorithm>
 
-namespace acn{
-	static auto is_called(Token_itr first, Token_itr last)->bool;
-	static auto Nof_uses(std::string const &name, Token_itr itr, unsigned const end)->int;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto Captures_of(
-		Token_itr const open, bool const is_mutable
-	)->std::map<std::string, bool>;
+		auto is_called(Token_itr first, Token_itr last)->bool;
+		auto Nof_uses(std::string const &name, Token_itr itr, unsigned const end)->int;
 
-	static auto Capture_roots(
-		std::vector<Alias> const &aliases, std::map<std::string, bool> captures
-	)->std::map<std::string, bool>;
+		auto Captures_of(Token_itr const open, bool const is_mutable)->std::map<std::string, bool>;
 
-	static auto Lambda_of(
-		Source const &src, Node const &node, std::vector<Alias> const &aliases
-	)->Lambda;
+		auto Capture_roots(
+			std::vector<Alias> const &aliases, std::map<std::string, bool> captures
+		)->std::map<std::string, bool>;
+
+		auto Lambda_of(
+			Source const &src, Node const &node, std::vector<Alias> const &aliases
+		)->Lambda;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::is_called(Token_itr first, Token_itr last)->bool{
+auto inner::is_called(Token_itr first, Token_itr last)->bool{
 	while( is(first - 1, "(") && is(last, ")") && !takes_arguments(first - 2) ){
 		--first;
 		++last;
@@ -35,7 +37,7 @@ auto acn::is_called(Token_itr first, Token_itr last)->bool{
 	return is(last, "(");
 }
 
-auto acn::Nof_uses(std::string const &name, Token_itr itr, unsigned const end)->int{
+auto inner::Nof_uses(std::string const &name, Token_itr itr, unsigned const end)->int{
 	int res = 0;
 
 	for(; itr->offset < end; ++itr){
@@ -47,7 +49,7 @@ auto acn::Nof_uses(std::string const &name, Token_itr itr, unsigned const end)->
 	return res;
 }
 
-auto acn::Captures_of(Token_itr const open, bool const is_mutable)->std::map<std::string, bool>{
+auto inner::Captures_of(Token_itr const open, bool const is_mutable)->std::map<std::string, bool>{
 	std::map<std::string, bool> res;
 
 	for( Token_itr const itr : captures_in(open) ){
@@ -64,7 +66,7 @@ auto acn::Captures_of(Token_itr const open, bool const is_mutable)->std::map<std
 	return res;
 }
 
-auto acn::Capture_roots(
+auto inner::Capture_roots(
 	std::vector<Alias> const &aliases, std::map<std::string, bool> captures
 )->std::map<std::string, bool>{
 	for(auto alias = aliases.crbegin(); alias != aliases.crend(); ++alias){
@@ -79,7 +81,7 @@ auto acn::Capture_roots(
 	return captures;
 }
 
-auto acn::Lambda_of(
+auto inner::Lambda_of(
 	Source const &src, Node const &node, std::vector<Alias> const &aliases
 )->Lambda{
 	Token_itr const first = token_at(src.tokens, node.span.from);
@@ -133,7 +135,7 @@ auto acn::lambdas_of(
 		mapped_if(
 			nodes,
 			[](Node const &n)->bool{ return n.kind == CXCursor_LambdaExpr; },
-			[&src, &aliases](Node const &n)->Lambda{ return Lambda_of(src, n, aliases); }
+			[&src, &aliases](Node const &n)->Lambda{ return inner::Lambda_of(src, n, aliases); }
 		)
 	;
 }

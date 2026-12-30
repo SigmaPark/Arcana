@@ -11,33 +11,37 @@
 #include <numeric>
 #include <set>
 
-namespace acn{
-	struct Weight;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	enum class Reach{ none, read, write };
+		struct Weight;
 
-	static auto Reach_through(Lambda const &lambda, State const &state)->Reach;
-	static auto Weight_at(Shape const &shape, State const &state, unsigned const offset)->int;
-	static auto Load_at(Shape const &shape, unsigned const offset)->int;
-	static auto Chunk_of(Shape const &shape)->double;
-	static auto is_index(Token_itr const open, Shape const &shape)->bool;
-	static auto is_whole_number(Token const &t)->bool;
-	static auto is_nameless(Token_itr const itr, Shape const &shape)->bool;
-	static auto Single_uses(std::vector<Local> const &locals)->std::vector<Item>;
-	static auto Single_places(std::vector<Lambda> const &lambdas)->std::vector<Item>;
-	static auto Cast_end(Token_itr itr)->Token_itr;
-	static auto Computed_tokens(Token_itr const open)->int;
-	static auto Weigh(Token_itr const itr)->Weight;
+		enum class Reach{ none, read, write };
+
+		auto Reach_through(Lambda const &lambda, State const &state)->Reach;
+		auto Weight_at(Shape const &shape, State const &state, unsigned const offset)->int;
+		auto Load_at(Shape const &shape, unsigned const offset)->int;
+		auto Chunk_of(Shape const &shape)->double;
+		auto is_index(Token_itr const open, Shape const &shape)->bool;
+		auto is_whole_number(Token const &t)->bool;
+		auto is_nameless(Token_itr const itr, Shape const &shape)->bool;
+		auto Single_uses(std::vector<Local> const &locals)->std::vector<Item>;
+		auto Single_places(std::vector<Lambda> const &lambdas)->std::vector<Item>;
+		auto Cast_end(Token_itr itr)->Token_itr;
+		auto Computed_tokens(Token_itr const open)->int;
+		auto Weigh(Token_itr const itr)->Weight;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-struct acn::Weight{
+struct inner::Weight{
 	Token_itr next;
 	int value;
 };
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Reach_through(Lambda const &lambda, State const &state)->Reach{
+auto inner::Reach_through(Lambda const &lambda, State const &state)->Reach{
 	auto const itr = lambda.captures.find(state.is_member ? "this" : state.name);
 
 	return
@@ -48,7 +52,7 @@ auto acn::Reach_through(Lambda const &lambda, State const &state)->Reach{
 	;
 }
 
-auto acn::Weight_at(Shape const &shape, State const &state, unsigned const offset)->int{
+auto inner::Weight_at(Shape const &shape, State const &state, unsigned const offset)->int{
 	if( !state.live.has(offset) ){
 		return 0;
 	}
@@ -67,7 +71,7 @@ auto acn::Weight_at(Shape const &shape, State const &state, unsigned const offse
 	;
 }
 
-auto acn::Load_at(Shape const &shape, unsigned const offset)->int{
+auto inner::Load_at(Shape const &shape, unsigned const offset)->int{
 	return
 		std::accumulate(
 			shape.states.cbegin(), shape.states.cend(), 0,
@@ -78,7 +82,7 @@ auto acn::Load_at(Shape const &shape, unsigned const offset)->int{
 	;
 }
 
-auto acn::Chunk_of(Shape const &shape)->double{
+auto inner::Chunk_of(Shape const &shape)->double{
 	std::map<unsigned, double> own;
 
 	for(Token_itr itr = shape.begin; itr != shape.end; ++itr){
@@ -95,7 +99,7 @@ auto acn::Chunk_of(Shape const &shape)->double{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::is_index(Token_itr const open, Shape const &shape)->bool{
+auto inner::is_index(Token_itr const open, Shape const &shape)->bool{
 	Token_itr const name = open - 1;
 	bool const is_member = is(open - 2, ".") || is(open - 2, "->");
 
@@ -109,13 +113,13 @@ auto acn::is_index(Token_itr const open, Shape const &shape)->bool{
 	;
 }
 
-auto acn::is_whole_number(Token const &t)->bool{
+auto inner::is_whole_number(Token const &t)->bool{
 	return
 		t.kind == CXToken_Literal && t.text.find_first_of(".\"") == std::string::npos
 	;
 }
 
-auto acn::is_nameless(Token_itr const itr, Shape const &shape)->bool{
+auto inner::is_nameless(Token_itr const itr, Shape const &shape)->bool{
 	bool const  
 		is_member
 		= ( is(itr - 1, ".") || is(itr - 1, "->") ) && ( is(itr, "first") || is(itr, "second") ),
@@ -139,7 +143,7 @@ auto acn::is_nameless(Token_itr const itr, Shape const &shape)->bool{
 	;
 }
 
-auto acn::Single_uses(std::vector<Local> const &locals)->std::vector<Item>{
+auto inner::Single_uses(std::vector<Local> const &locals)->std::vector<Item>{
 	return
 		mapped_if(
 			locals,
@@ -152,7 +156,7 @@ auto acn::Single_uses(std::vector<Local> const &locals)->std::vector<Item>{
 	;
 }
 
-auto acn::Single_places(std::vector<Lambda> const &lambdas)->std::vector<Item>{
+auto inner::Single_places(std::vector<Lambda> const &lambdas)->std::vector<Item>{
 	return
 		mapped_if(
 			lambdas,
@@ -168,11 +172,14 @@ auto acn::Single_places(std::vector<Lambda> const &lambdas)->std::vector<Item>{
 
 auto acn::unearned_names(Shape const &shape)->std::vector<Item>{
 	std::vector<Item>  
-		res = joined_all( { Single_uses(shape.locals), Single_places(shape.lambdas) } )
+		res
+		= joined_all(
+			{ inner::Single_uses(shape.locals), inner::Single_places(shape.lambdas) }
+		)
 	;
 
 	for(Token_itr itr = shape.begin; itr != shape.end; ++itr){
-		if( is_nameless(itr, shape) ){
+		if( inner::is_nameless(itr, shape) ){
 			std::string const access = joined( itr - 1, past(itr) );
 			res.push_back({ itr->line, "nameless access '" + access + "'", 1 });
 		}
@@ -182,7 +189,7 @@ auto acn::unearned_names(Shape const &shape)->std::vector<Item>{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Cast_end(Token_itr itr)->Token_itr{
+auto inner::Cast_end(Token_itr itr)->Token_itr{
 	for(int depth = 1; depth > 0;){
 		++itr;
 		depth += is(itr + 1, "<") ? 1 : is(itr + 1, ">") ? -1 : is(itr + 1, ">>") ? -2 : 0;
@@ -191,7 +198,7 @@ auto acn::Cast_end(Token_itr itr)->Token_itr{
 	return itr + 2;
 }
 
-auto acn::Computed_tokens(Token_itr const open)->int{
+auto inner::Computed_tokens(Token_itr const open)->int{
 	int res = 0;
 
 	for( Token_itr const first : captures_in(open) ){
@@ -212,7 +219,7 @@ auto acn::Computed_tokens(Token_itr const open)->int{
 	return res;
 }
 
-auto acn::Weigh(Token_itr const itr)->Weight{
+auto inner::Weigh(Token_itr const itr)->Weight{
 	static std::set<std::string> const  
 		Qualifiers
 		= { "const", "constexpr", "noexcept", "inline", "static", "typename", "::" }
@@ -243,7 +250,7 @@ auto acn::volume_of(Source const &src)->int{
 	int sum = 0;
 
 	for(Token_itr itr = src.tokens.cbegin() + 1; itr < end;){
-		Weight const w = Weigh(itr);
+		inner::Weight const w = inner::Weigh(itr);
 		sum += w.value;
 		itr = w.next;
 	}
@@ -262,7 +269,7 @@ auto acn::cost_of(Shape const &shape)->Cost{
 
 	for(Token_itr itr = shape.begin; itr != shape.end; ++itr){
 		int const d = shape.depth_at(itr->offset);
-		load += Load_at(shape, itr->offset);
+		load += inner::Load_at(shape, itr->offset);
 		depth += d * d;
 	}
 
@@ -281,7 +288,7 @@ auto acn::cost_of(Shape const &shape)->Cost{
 				names.cbegin(), names.cend(), 0.0,
 				[](double const sum, Item const &item)->double{ return sum + item.price; }
 			),
-			Chunk_of(shape),
+			inner::Chunk_of(shape),
 			static_cast<double>( Function_fee * (1 + shape.nof_local_members + nof_stored) ),
 			depth
 		}

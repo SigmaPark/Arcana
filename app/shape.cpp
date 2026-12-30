@@ -11,57 +11,61 @@
 #include <functional>
 #include <numeric>
 
-namespace acn{
-	static auto opens_scope(CXCursorKind const kind)->bool;
-	static auto is_loop(CXCursorKind const kind)->bool;
-	static auto is_function(CXCursorKind const kind)->bool;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto Flattened(
-		CXCursor const parent, CXCursorKind const grandparent, unsigned const scope_end
-	)->std::vector<Node>;
+		auto opens_scope(CXCursorKind const kind)->bool;
+		auto is_loop(CXCursorKind const kind)->bool;
+		auto is_function(CXCursorKind const kind)->bool;
 
-	static auto Head_of(Token_itr const itr, bool const is_range)->std::string;
-	static auto Turn_begin(Token_itr itr, Node const &node)->unsigned;
-	static auto Loop_of(Source const &src, Node const &node)->Loop;
-	static auto Loops_of(Source const &src, std::vector<Node> const &nodes)->std::vector<Loop>;
-	static auto Blocks_of(std::vector<Node> const &nodes)->std::vector<Span>;
-	static auto Ternaries_of(std::vector<Node> const &nodes)->std::vector<Span>;
-	static auto is_callable(CXCursor const reference)->bool;
-	static auto Unindexed_names(std::vector<Node> const &nodes)->std::set<unsigned>;
-	static auto Init_end(Token_itr itr)->Token_itr;
-	static auto Squeezed_width(std::string const &text)->int;
-	static auto Line_width(std::string const &text, std::size_t const at)->int;
+		auto Flattened(
+			CXCursor const parent, CXCursorKind const grandparent, unsigned const scope_end
+		)->std::vector<Node>;
 
-	static auto Use_at(
-		Source const &src, Node const &node, unsigned const decl
-	)->std::vector<unsigned>;
+		auto Head_of(Token_itr const itr, bool const is_range)->std::string;
+		auto Turn_begin(Token_itr itr, Node const &node)->unsigned;
+		auto Loop_of(Source const &src, Node const &node)->Loop;
+		auto Loops_of(Source const &src, std::vector<Node> const &nodes)->std::vector<Loop>;
+		auto Blocks_of(std::vector<Node> const &nodes)->std::vector<Span>;
+		auto Ternaries_of(std::vector<Node> const &nodes)->std::vector<Span>;
+		auto is_callable(CXCursor const reference)->bool;
+		auto Unindexed_names(std::vector<Node> const &nodes)->std::set<unsigned>;
+		auto Init_end(Token_itr itr)->Token_itr;
+		auto Squeezed_width(std::string const &text)->int;
+		auto Line_width(std::string const &text, std::size_t const at)->int;
 
-	static auto is_used_in(
-		Loop const &loop, unsigned const decl, std::vector<unsigned> const &uses
-	)->bool;
+		auto Use_at(
+			Source const &src, Node const &node, unsigned const decl
+		)->std::vector<unsigned>;
 
-	static auto Inlined_width(
-		Source const &src, Local const &local, unsigned const decl, unsigned const use
-	)->int;
+		auto is_used_in(
+			Loop const &loop, unsigned const decl, std::vector<unsigned> const &uses
+		)->bool;
 
-	static auto Local_of(
-		Source const &src, Node const &node, std::vector<Node> const &nodes,
-		std::vector<Loop> const &loops
-	)->Local;
+		auto Inlined_width(
+			Source const &src, Local const &local, unsigned const decl, unsigned const use
+		)->int;
 
-	static auto is_local(Source const &src, Node const &node)->bool;
+		auto Local_of(
+			Source const &src, Node const &node, std::vector<Node> const &nodes,
+			std::vector<Loop> const &loops
+		)->Local;
 
-	static auto Locals_of(
-		Source const &src, std::vector<Node> const &nodes, std::vector<Loop> const &loops
-	)->std::vector<Local>;
+		auto is_local(Source const &src, Node const &node)->bool;
 
-	static auto Body_of(CXCursor const function)->Span;
-	static auto Shape_of(Source const &src, CXCursor const function, Span const &body)->Shape;
-	static auto Shapes_in(Source const &src, CXCursor const cursor)->std::vector<Shape>;
+		auto Locals_of(
+			Source const &src, std::vector<Node> const &nodes, std::vector<Loop> const &loops
+		)->std::vector<Local>;
+
+		auto Body_of(CXCursor const function)->Span;
+		auto Shape_of(Source const &src, CXCursor const function, Span const &body)->Shape;
+		auto Shapes_in(Source const &src, CXCursor const cursor)->std::vector<Shape>;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::opens_scope(CXCursorKind const kind)->bool{
+auto inner::opens_scope(CXCursorKind const kind)->bool{
 	return
 		is_loop(kind)
 		|| kind == CXCursor_CompoundStmt || kind == CXCursor_IfStmt || kind == CXCursor_SwitchStmt
@@ -69,14 +73,14 @@ auto acn::opens_scope(CXCursorKind const kind)->bool{
 	;
 }
 
-auto acn::is_loop(CXCursorKind const kind)->bool{
+auto inner::is_loop(CXCursorKind const kind)->bool{
 	return
 		kind == CXCursor_ForStmt || kind == CXCursor_CXXForRangeStmt
 		|| kind == CXCursor_WhileStmt || kind == CXCursor_DoStmt
 	;
 }
 
-auto acn::is_function(CXCursorKind const kind)->bool{
+auto inner::is_function(CXCursorKind const kind)->bool{
 	return
 		kind == CXCursor_FunctionDecl || kind == CXCursor_CXXMethod
 		|| kind == CXCursor_ConversionFunction || kind == CXCursor_FunctionTemplate
@@ -84,7 +88,7 @@ auto acn::is_function(CXCursorKind const kind)->bool{
 	;
 }
 
-auto acn::Flattened(
+auto inner::Flattened(
 	CXCursor const parent, CXCursorKind const grandparent, unsigned const scope_end
 )->std::vector<Node>{
 	std::vector<Node> res;
@@ -110,12 +114,12 @@ auto acn::Flattened(
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Head_of(Token_itr const itr, bool const is_range)->std::string{
+auto inner::Head_of(Token_itr const itr, bool const is_range)->std::string{
 	std::string const head = joined( itr, is(itr, "do") ? itr + 1 : past(itr + 1) );
 	return is_range ? head.substr( head.rfind(':') + 1 ) : head;
 }
 
-auto acn::Turn_begin(Token_itr itr, Node const &node)->unsigned{
+auto inner::Turn_begin(Token_itr itr, Node const &node)->unsigned{
 	if(node.kind == CXCursor_CXXForRangeStmt){
 		return span_of( children_of(node.cursor).back() ).from;
 	}
@@ -127,7 +131,7 @@ auto acn::Turn_begin(Token_itr itr, Node const &node)->unsigned{
 	return itr->offset;
 }
 
-auto acn::Loop_of(Source const &src, Node const &node)->Loop{
+auto inner::Loop_of(Source const &src, Node const &node)->Loop{
 	Token_itr const first = token_at(src.tokens, node.span.from);
 
 	return
@@ -138,7 +142,7 @@ auto acn::Loop_of(Source const &src, Node const &node)->Loop{
 	;
 }
 
-auto acn::Loops_of(Source const &src, std::vector<Node> const &nodes)->std::vector<Loop>{
+auto inner::Loops_of(Source const &src, std::vector<Node> const &nodes)->std::vector<Loop>{
 	return
 		mapped_if(
 			nodes,
@@ -148,7 +152,7 @@ auto acn::Loops_of(Source const &src, std::vector<Node> const &nodes)->std::vect
 	;
 }
 
-auto acn::Blocks_of(std::vector<Node> const &nodes)->std::vector<Span>{
+auto inner::Blocks_of(std::vector<Node> const &nodes)->std::vector<Span>{
 	return
 		mapped_if(
 			nodes,
@@ -160,7 +164,7 @@ auto acn::Blocks_of(std::vector<Node> const &nodes)->std::vector<Span>{
 	;
 }
 
-auto acn::Ternaries_of(std::vector<Node> const &nodes)->std::vector<Span>{
+auto inner::Ternaries_of(std::vector<Node> const &nodes)->std::vector<Span>{
 	return
 		mapped_if(
 			nodes,
@@ -171,14 +175,14 @@ auto acn::Ternaries_of(std::vector<Node> const &nodes)->std::vector<Span>{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::is_callable(CXCursor const reference)->bool{
+auto inner::is_callable(CXCursor const reference)->bool{
 	return
 		is_function(  clang_getCursorKind( clang_getCursorReferenced(reference) )  )
 		|| bare_name( clang_getCursorType(reference) ).find("(lambda") != std::string::npos
 	;
 }
 
-auto acn::Unindexed_names(std::vector<Node> const &nodes)->std::set<unsigned>{
+auto inner::Unindexed_names(std::vector<Node> const &nodes)->std::set<unsigned>{
 	static std::set<CXCursorKind> const  
 		Name_kinds
 		= {
@@ -201,7 +205,7 @@ auto acn::Unindexed_names(std::vector<Node> const &nodes)->std::set<unsigned>{
 	return res;
 }
 
-auto acn::Init_end(Token_itr itr)->Token_itr{
+auto inner::Init_end(Token_itr itr)->Token_itr{
 	while( !is(itr, ";") && !is(itr, ",") && !is(itr, ")") && !is(itr, "") ){
 		itr = past(itr);
 	}
@@ -209,7 +213,7 @@ auto acn::Init_end(Token_itr itr)->Token_itr{
 	return itr;
 }
 
-auto acn::Squeezed_width(std::string const &text)->int{
+auto inner::Squeezed_width(std::string const &text)->int{
 	auto const  
 		is_space_f
 		= [](char const c)->bool{ return std::isspace( static_cast<unsigned char>(c) ) != 0; }
@@ -225,7 +229,7 @@ auto acn::Squeezed_width(std::string const &text)->int{
 	;
 }
 
-auto acn::Line_width(std::string const &text, std::size_t const at)->int{
+auto inner::Line_width(std::string const &text, std::size_t const at)->int{
 	std::size_t const begin = text.rfind('\n', at) + 1;
 	std::string const line = text.substr( begin, text.find('\n', at) - begin );
 	std::string const code = line.substr( 0, line.find("//") );
@@ -237,9 +241,7 @@ auto acn::Line_width(std::string const &text, std::size_t const at)->int{
 	;
 }
 
-auto acn::Use_at(
-	Source const &src, Node const &node, unsigned const decl
-)->std::vector<unsigned>{
+auto inner::Use_at(Source const &src, Node const &node, unsigned const decl)->std::vector<unsigned>{
 	if(node.kind != CXCursor_DeclRefExpr){
 		return{};
 	}
@@ -259,7 +261,7 @@ auto acn::Use_at(
 	return is_use ? std::vector<unsigned>{ at } : std::vector<unsigned>{};
 }
 
-auto acn::is_used_in(
+auto inner::is_used_in(
 	Loop const &loop, unsigned const decl, std::vector<unsigned> const &uses
 )->bool{
 	return
@@ -271,7 +273,7 @@ auto acn::is_used_in(
 	;
 }
 
-auto acn::Inlined_width(
+auto inner::Inlined_width(
 	Source const &src, Local const &local, unsigned const decl, unsigned const use
 )->int{
 	Token_itr const next = token_at(src.tokens, decl) + 1;
@@ -293,7 +295,7 @@ auto acn::Inlined_width(
 	;
 }
 
-auto acn::Local_of(
+auto inner::Local_of(
 	Source const &src, Node const &node, std::vector<Node> const &nodes,
 	std::vector<Loop> const &loops
 )->Local{
@@ -321,7 +323,7 @@ auto acn::Local_of(
 	return res;
 }
 
-auto acn::is_local(Source const &src, Node const &node)->bool{
+auto inner::is_local(Source const &src, Node const &node)->bool{
 	bool const  
 		is_given
 		= node.parent == CXCursor_CXXForRangeStmt || node.parent == CXCursor_CXXCatchStmt
@@ -334,7 +336,7 @@ auto acn::is_local(Source const &src, Node const &node)->bool{
 	;
 }
 
-auto acn::Locals_of(
+auto inner::Locals_of(
 	Source const &src, std::vector<Node> const &nodes, std::vector<Loop> const &loops
 )->std::vector<Local>{
 	return
@@ -405,7 +407,7 @@ auto acn::nof_parameters(CXCursor const function)->int{
 	;
 }
 
-auto acn::Body_of(CXCursor const function)->Span{
+auto inner::Body_of(CXCursor const function)->Span{
 	for( CXCursor const c : children_of(function) ){
 		if( clang_getCursorKind(c) == CXCursor_CompoundStmt ){
 			return span_of(c);
@@ -415,7 +417,7 @@ auto acn::Body_of(CXCursor const function)->Span{
 	return{ 0, 0 };
 }
 
-auto acn::Shape_of(Source const &src, CXCursor const function, Span const &body)->Shape{
+auto inner::Shape_of(Source const &src, CXCursor const function, Span const &body)->Shape{
 	Span const whole = span_of(function);
 	std::vector<Node> const nodes = Flattened(function, CXCursor_InvalidFile, whole.to);
 	std::vector<Lambda> const lambdas = lambdas_of( src, nodes, aliases_of(src, nodes) );
@@ -441,7 +443,7 @@ auto acn::Shape_of(Source const &src, CXCursor const function, Span const &body)
 	;
 }
 
-auto acn::Shapes_in(Source const &src, CXCursor const cursor)->std::vector<Shape>{
+auto inner::Shapes_in(Source const &src, CXCursor const cursor)->std::vector<Shape>{
 	static std::set<CXCursorKind> const  
 		Holders
 		= {
@@ -478,7 +480,7 @@ auto acn::Shapes_in(Source const &src, CXCursor const cursor)->std::vector<Shape
 }
 
 auto acn::shapes_of(Source const &src)->std::vector<Shape>{
-	return Shapes_in( src, clang_getTranslationUnitCursor(src.unit.get()) );
+	return inner::Shapes_in( src, clang_getTranslationUnitCursor(src.unit.get()) );
 }
 
 auto acn::token_in(Shape const &shape, unsigned const offset)->Token_itr{
@@ -506,7 +508,7 @@ auto acn::called_names(Source const &src)->std::vector<std::string>{
 
 				std::vector<std::string> res;
 
-				for( Node const &node : Flattened(top, CXCursor_InvalidFile, 0) ){
+				for( Node const &node : inner::Flattened(top, CXCursor_InvalidFile, 0) ){
 					if( Reference_kinds.count(node.kind) != 0 ){
 						res.push_back( name_of(node.cursor) );
 					}

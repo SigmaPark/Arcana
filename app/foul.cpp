@@ -12,38 +12,40 @@
 #include <regex>
 #include <set>
 
-namespace acn{
-	struct Check;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto Broken(std::vector<Check> const &checks)->std::vector<Foul>;
-	static auto Lambda_fouls(Lambda const &lambda, Shape const &shape)->std::vector<Foul>;
-	static auto Loop_fouls(Loop const &loop, Shape const &shape)->std::vector<Foul>;
+		struct Check;
 
-	static auto Repeats(
-		Token_itr const itr, std::string const &name, Token_itr const end
-	)->bool;
+		auto Broken(std::vector<Check> const &checks)->std::vector<Foul>;
+		auto Lambda_fouls(Lambda const &lambda, Shape const &shape)->std::vector<Foul>;
+		auto Loop_fouls(Loop const &loop, Shape const &shape)->std::vector<Foul>;
 
-	static auto Ternary_fouls(Span const &ternary, Shape const &shape)->std::vector<Foul>;
-	static auto Tie_fouls(Shape const &shape)->std::vector<Foul>;
-	static auto Shape_fouls(Shape const &shape)->std::vector<Foul>;
+		auto Repeats(Token_itr const itr, std::string const &name, Token_itr const end)->bool;
 
-	static auto Nof_repeated_loops(std::vector<Shape> const &shapes)->int;
-	static auto Nof_loops_at(std::vector<Shape> const &shapes, unsigned const offset)->int;
+		auto Ternary_fouls(Span const &ternary, Shape const &shape)->std::vector<Foul>;
+		auto Tie_fouls(Shape const &shape)->std::vector<Foul>;
+		auto Shape_fouls(Shape const &shape)->std::vector<Foul>;
 
-	static auto Loops_around(
-		std::vector<Shape> const &shapes, std::vector<Assertion> const &asserts
-	)->std::map<std::string, int>;
+		auto Nof_repeated_loops(std::vector<Shape> const &shapes)->int;
+		auto Nof_loops_at(std::vector<Shape> const &shapes, unsigned const offset)->int;
 
-	static auto is_defined(std::string const &name, std::vector<Shape> const &shapes)->bool;
+		auto Loops_around(
+			std::vector<Shape> const &shapes, std::vector<Assertion> const &asserts
+		)->std::map<std::string, int>;
+
+		auto is_defined(std::string const &name, std::vector<Shape> const &shapes)->bool;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-struct acn::Check{
+struct inner::Check{
 	bool is_broken;
 	Foul foul;
 };
 
-auto acn::Broken(std::vector<Check> const &checks)->std::vector<Foul>{
+auto inner::Broken(std::vector<Check> const &checks)->std::vector<Foul>{
 	std::vector<Foul> res;
 
 	for(Check const &c : checks){
@@ -56,7 +58,7 @@ auto acn::Broken(std::vector<Check> const &checks)->std::vector<Foul>{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Lambda_fouls(Lambda const &lambda, Shape const &shape)->std::vector<Foul>{
+auto inner::Lambda_fouls(Lambda const &lambda, Shape const &shape)->std::vector<Foul>{
 	std::string const place = "in " + shape.name;
 
 	return
@@ -79,7 +81,7 @@ auto acn::Lambda_fouls(Lambda const &lambda, Shape const &shape)->std::vector<Fo
 	;
 }
 
-auto acn::Loop_fouls(Loop const &loop, Shape const &shape)->std::vector<Foul>{
+auto inner::Loop_fouls(Loop const &loop, Shape const &shape)->std::vector<Foul>{
 	Token_itr const first = token_in(shape, loop.whole.from);
 	Token_itr const body = is(first, "do") ? first + 1 : past(first + 1);
 
@@ -95,16 +97,14 @@ auto acn::Loop_fouls(Loop const &loop, Shape const &shape)->std::vector<Foul>{
 	;
 }
 
-auto acn::Repeats(
-	Token_itr const itr, std::string const &name, Token_itr const end
-)->bool{
+auto inner::Repeats(Token_itr const itr, std::string const &name, Token_itr const end)->bool{
 	return
 		is(itr + 1, name)
 		&& ( is(itr, "?") ? is(itr + 2, ":") : is(itr, ":") && itr + 2 >= end )
 	;
 }
 
-auto acn::Ternary_fouls(Span const &ternary, Shape const &shape)->std::vector<Foul>{
+auto inner::Ternary_fouls(Span const &ternary, Shape const &shape)->std::vector<Foul>{
 	Token_itr const first = token_in(shape, ternary.from), name = first - 2, before = first - 3;
 
 	bool const  
@@ -132,7 +132,7 @@ auto acn::Ternary_fouls(Span const &ternary, Shape const &shape)->std::vector<Fo
 	;
 }
 
-auto acn::Tie_fouls(Shape const &shape)->std::vector<Foul>{
+auto inner::Tie_fouls(Shape const &shape)->std::vector<Foul>{
 	std::vector<Foul> res;
 
 	for(Token_itr itr = shape.begin; itr != shape.end; ++itr){
@@ -144,7 +144,7 @@ auto acn::Tie_fouls(Shape const &shape)->std::vector<Foul>{
 	return res;
 }
 
-auto acn::Shape_fouls(Shape const &shape)->std::vector<Foul>{
+auto inner::Shape_fouls(Shape const &shape)->std::vector<Foul>{
 	std::vector<Foul> const  
 		in_lambdas
 		= gathered(
@@ -187,7 +187,7 @@ auto acn::fouls_of(Source const &src, std::vector<Shape> const &shapes)->std::ve
 	return
 		joined_all(
 			{
-				gathered(shapes, Shape_fouls),
+				gathered(shapes, inner::Shape_fouls),
 				is_off
 				? std::vector<Foul>{  { line, "assert-disabled", "asserts must stay active" }  }
 				: std::vector<Foul>{}
@@ -197,7 +197,7 @@ auto acn::fouls_of(Source const &src, std::vector<Shape> const &shapes)->std::ve
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Nof_repeated_loops(std::vector<Shape> const &shapes)->int{
+auto inner::Nof_repeated_loops(std::vector<Shape> const &shapes)->int{
 	std::size_t res = 0;
 
 	for(Shape const &shape : shapes){
@@ -213,7 +213,7 @@ auto acn::Nof_repeated_loops(std::vector<Shape> const &shapes)->int{
 	return static_cast<int>(res);
 }
 
-auto acn::Nof_loops_at(std::vector<Shape> const &shapes, unsigned const offset)->int{
+auto inner::Nof_loops_at(std::vector<Shape> const &shapes, unsigned const offset)->int{
 	std::vector<Loop> const  
 		loops
 		= gathered( shapes, [](Shape const &s)->std::vector<Loop>{ return s.loops; } )
@@ -229,7 +229,7 @@ auto acn::Nof_loops_at(std::vector<Shape> const &shapes, unsigned const offset)-
 	;
 }
 
-auto acn::Loops_around(
+auto inner::Loops_around(
 	std::vector<Shape> const &shapes, std::vector<Assertion> const &asserts
 )->std::map<std::string, int>{
 	std::map<std::string, int> res;
@@ -242,7 +242,7 @@ auto acn::Loops_around(
 	return res;
 }
 
-auto acn::is_defined(std::string const &name, std::vector<Shape> const &shapes)->bool{
+auto inner::is_defined(std::string const &name, std::vector<Shape> const &shapes)->bool{
 	return
 		std::any_of(
 			shapes.cbegin(), shapes.cend(),
@@ -255,10 +255,10 @@ auto acn::broken_promises(
 	Source const &base, std::vector<Shape> const &base_shapes,
 	Source const &src, std::vector<Shape> const &shapes
 )->std::vector<Foul>{
-	std::vector<Check> checks;
-	std::map<std::string, int> const kept = Loops_around(shapes, src.asserts);
+	std::vector<inner::Check> checks;
+	std::map<std::string, int> const kept = inner::Loops_around(shapes, src.asserts);
 
-	for( auto const &[text, nof_loops] : Loops_around(base_shapes, base.asserts) ){
+	for( auto const &[text, nof_loops] : inner::Loops_around(base_shapes, base.asserts) ){
 		auto const itr = kept.find(text);
 		bool const is_gone = itr == kept.cend();
 		std::string const statement = "assert(" + text + ")";
@@ -278,7 +278,7 @@ auto acn::broken_promises(
 	for(Shape const &s : base_shapes){
 		checks.push_back(
 			{
-				!is_defined(s.name, shapes),
+				!inner::is_defined(s.name, shapes),
 				{ 1, "lost-function", s.name + " no longer exists" }
 			}
 		);
@@ -286,10 +286,10 @@ auto acn::broken_promises(
 
 	checks.push_back(
 		{
-			Nof_repeated_loops(shapes) > Nof_repeated_loops(base_shapes),
+			inner::Nof_repeated_loops(shapes) > inner::Nof_repeated_loops(base_shapes),
 			{ 1, "loop-split", "more loops run over the same thing twice" }
 		}
 	);
 
-	return Broken(checks);
+	return inner::Broken(checks);
 }

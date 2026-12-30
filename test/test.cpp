@@ -12,33 +12,35 @@
 #include <iostream>
 #include <stdexcept>
 
-namespace test{
-	struct Case;
+namespace{
+	namespace inner{
+		struct Case;
 
-	static auto Judged(std::string const &code, std::string const &until = "")->acn::Verdict;
-	static auto Against(std::string const &base, std::string const &code)->acn::Verdict;
-	static auto Loaded(std::string const &code, acn::Load_option const &opt)->acn::Program;
-	static auto Rules_of(acn::Verdict const &verdict)->std::string;
-	static auto Body(std::string const &statements)->std::string;
-	static auto Fouls_in(std::string const &statements)->std::string;
-	static auto Naming_of(std::string const &statements)->double;
-	static auto Fouls_after(std::string const &before, std::string const &after)->std::string;
-	static auto is_rejected(std::string const &code)->bool;
+		auto Judged(std::string const &code, std::string const &until = "")->acn::Verdict;
+		auto Against(std::string const &base, std::string const &code)->acn::Verdict;
+		auto Loaded(std::string const &code, acn::Load_option const &opt)->acn::Program;
+		auto Rules_of(acn::Verdict const &verdict)->std::string;
+		auto Body(std::string const &statements)->std::string;
+		auto Fouls_in(std::string const &statements)->std::string;
+		auto Naming_of(std::string const &statements)->double;
+		auto Fouls_after(std::string const &before, std::string const &after)->std::string;
+		auto is_rejected(std::string const &code)->bool;
 
-	static auto Foul_cases()->std::vector<Case>;
-	static auto Promise_cases()->std::vector<Case>;
-	static auto Cost_cases()->std::vector<Case>;
-	static auto Score_cases()->std::vector<Case>;
-	static auto Nof_failures(std::vector<Case> const &cases)->int;
+		auto Foul_cases()->std::vector<Case>;
+		auto Promise_cases()->std::vector<Case>;
+		auto Cost_cases()->std::vector<Case>;
+		auto Score_cases()->std::vector<Case>;
+		auto Nof_failures(std::vector<Case> const &cases)->int;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-struct test::Case{
+struct inner::Case{
 	std::string name;
 	bool is_passed;
 };
 
-auto test::Loaded(std::string const &code, acn::Load_option const &opt)->acn::Program{
+auto inner::Loaded(std::string const &code, acn::Load_option const &opt)->acn::Program{
 	std::string const  
 		path = (std::filesystem::temp_directory_path() / "arcana_test_case.cpp").generic_string()
 	;
@@ -47,11 +49,11 @@ auto test::Loaded(std::string const &code, acn::Load_option const &opt)->acn::Pr
 	return acn::program_of( acn::load(path, opt) );
 }
 
-auto test::Judged(std::string const &code, std::string const &until)->acn::Verdict{
+auto inner::Judged(std::string const &code, std::string const &until)->acn::Verdict{
 	return acn::judge( Loaded(code, { {}, until, std::nullopt }), nullptr );
 }
 
-auto test::Against(std::string const &base, std::string const &code)->acn::Verdict{
+auto inner::Against(std::string const &base, std::string const &code)->acn::Verdict{
 	acn::Program const given = Loaded(base, { {}, "", std::nullopt });
 	std::vector<std::string> asserts;
 
@@ -62,7 +64,7 @@ auto test::Against(std::string const &base, std::string const &code)->acn::Verdi
 	return acn::judge( Loaded(code, { {}, "", asserts }), &given );
 }
 
-auto test::Rules_of(acn::Verdict const &verdict)->std::string{
+auto inner::Rules_of(acn::Verdict const &verdict)->std::string{
 	std::string res;
 
 	for(acn::Foul const &foul : verdict.fouls){
@@ -72,26 +74,26 @@ auto test::Rules_of(acn::Verdict const &verdict)->std::string{
 	return res;
 }
 
-auto test::Body(std::string const &statements)->std::string{
+auto inner::Body(std::string const &statements)->std::string{
 	return
 		"void assert(bool); int use(int); int use(int, int); struct Pair{ int first, second; };\n"
 		"auto f(int n, Pair p)->int{ " + statements + " }\n"
 	;
 }
 
-auto test::Fouls_in(std::string const &statements)->std::string{
+auto inner::Fouls_in(std::string const &statements)->std::string{
 	return Rules_of(  Judged( Body(statements) )  );
 }
 
-auto test::Naming_of(std::string const &statements)->double{
+auto inner::Naming_of(std::string const &statements)->double{
 	return Judged( Body(statements) ).cost.naming;
 }
 
-auto test::Fouls_after(std::string const &before, std::string const &after)->std::string{
+auto inner::Fouls_after(std::string const &before, std::string const &after)->std::string{
 	return Rules_of(  Against( Body(before), Body(after) )  );
 }
 
-auto test::is_rejected(std::string const &code)->bool{
+auto inner::is_rejected(std::string const &code)->bool{
 	try{
 		Judged(code);
 	}
@@ -103,7 +105,7 @@ auto test::is_rejected(std::string const &code)->bool{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto test::Foul_cases()->std::vector<Case>{
+auto inner::Foul_cases()->std::vector<Case>{
 	return
 		{
 			{
@@ -157,7 +159,7 @@ auto test::Foul_cases()->std::vector<Case>{
 	;
 }
 
-auto test::Promise_cases()->std::vector<Case>{
+auto inner::Promise_cases()->std::vector<Case>{
 	std::string const  
 		counted = "for(int i = 0; i < n; ++i){ assert(n > 0); use(i); } return n;",
 		once = "for(int i = 0; i < n; ++i){ use(i); } return n;"
@@ -203,7 +205,7 @@ auto test::Promise_cases()->std::vector<Case>{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto test::Cost_cases()->std::vector<Case>{
+auto inner::Cost_cases()->std::vector<Case>{
 	std::string const plain = Body("return n;");
 
 	return
@@ -265,7 +267,7 @@ auto test::Cost_cases()->std::vector<Case>{
 	;
 }
 
-auto test::Score_cases()->std::vector<Case>{
+auto inner::Score_cases()->std::vector<Case>{
 	double const at_line = acn::total_of( acn::subjects_of({ 0, 0, 0, 0, 0 }, 100) );
 
 	return
@@ -280,7 +282,7 @@ auto test::Score_cases()->std::vector<Case>{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto test::Nof_failures(std::vector<Case> const &cases)->int{
+auto inner::Nof_failures(std::vector<Case> const &cases)->int{
 	int res = 0;
 
 	for(Case const &c : cases){
@@ -294,10 +296,10 @@ auto test::Nof_failures(std::vector<Case> const &cases)->int{
 auto main()->int{
 	int const  
 		nof_failures
-		= test::Nof_failures(test::Foul_cases())
-		+ test::Nof_failures(test::Promise_cases())
-		+ test::Nof_failures(test::Cost_cases())
-		+ test::Nof_failures(test::Score_cases())
+		= inner::Nof_failures(inner::Foul_cases())
+		+ inner::Nof_failures(inner::Promise_cases())
+		+ inner::Nof_failures(inner::Cost_cases())
+		+ inner::Nof_failures(inner::Score_cases())
 	;
 
 	std::cout << nof_failures << " failure(s)\n";

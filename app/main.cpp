@@ -18,32 +18,36 @@
 
 namespace fs = std::filesystem;
 
-namespace acn{
-	struct Options;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	using Arg_itr = std::vector<std::string>::const_iterator;
+		struct Options;
 
-	static auto Take_arg(Arg_itr const itr, Arg_itr const end, Options &opt)->Arg_itr;
-	static auto Parse_args(std::vector<std::string> const &args)->Options;
-	static auto is_source(fs::path const &path)->bool;
-	template<class ITR>
-	static auto Sources_in(ITR const directory)->std::set<std::string>;
+		using Arg_itr = std::vector<std::string>::const_iterator;
 
-	static auto Sources_of(std::string const &target, bool const recursive)->std::set<std::string>;
-	static auto Judge_file(std::string const &path, Options const &opt)->Verdict;
-	static void Print_score(std::string const &title, Verdict const &verdict);
-	static void Print(std::string const &path, Verdict const &verdict, bool const verbose);
-	static auto Run(Options const &opt)->int;
+		auto Take_arg(Arg_itr const itr, Arg_itr const end, Options &opt)->Arg_itr;
+		auto Parse_args(std::vector<std::string> const &args)->Options;
+		auto is_source(fs::path const &path)->bool;
+		template<class ITR>
+		auto Sources_in(ITR const directory)->std::set<std::string>;
+
+		auto Sources_of(std::string const &target, bool const recursive)->std::set<std::string>;
+		auto Judge_file(std::string const &path, Options const &opt)->Verdict;
+		void Print_score(std::string const &title, Verdict const &verdict);
+		void Print(std::string const &path, Verdict const &verdict, bool const verbose);
+		auto Run(Options const &opt)->int;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-struct acn::Options{
+struct inner::Options{
 	std::vector<std::string> targets, flags;
 	std::string base, until, build_dir;
 	bool recursive, verbose;
 };
 
-auto acn::Take_arg(Arg_itr const itr, Arg_itr const end, Options &opt)->Arg_itr{
+auto inner::Take_arg(Arg_itr const itr, Arg_itr const end, Options &opt)->Arg_itr{
 	static std::map<std::string, bool Options::*> const  
 		Switches = {  { "-r", &Options::recursive }, { "-v", &Options::verbose }  }
 	;
@@ -78,7 +82,7 @@ auto acn::Take_arg(Arg_itr const itr, Arg_itr const end, Options &opt)->Arg_itr{
 	return itr + 1;
 }
 
-auto acn::Parse_args(std::vector<std::string> const &args)->Options{
+auto inner::Parse_args(std::vector<std::string> const &args)->Options{
 	Arg_itr const end = std::find(args.cbegin(), args.cend(), "--");
 
 	Options  
@@ -94,7 +98,7 @@ auto acn::Parse_args(std::vector<std::string> const &args)->Options{
 	return res;
 }
 
-auto acn::is_source(fs::path const &path)->bool{
+auto inner::is_source(fs::path const &path)->bool{
 	static std::set<std::string> const  
 		Extensions = { ".cpp", ".cc", ".cxx", ".hpp", ".h", ".cu", ".cuh" }
 	;
@@ -103,7 +107,7 @@ auto acn::is_source(fs::path const &path)->bool{
 }
 
 template<class ITR>
-auto acn::Sources_in(ITR const directory)->std::set<std::string>{
+auto inner::Sources_in(ITR const directory)->std::set<std::string>{
 	std::set<std::string> res;
 
 	for(fs::directory_entry const &entry : directory){
@@ -115,7 +119,7 @@ auto acn::Sources_in(ITR const directory)->std::set<std::string>{
 	return res;
 }
 
-auto acn::Sources_of(std::string const &target, bool const recursive)->std::set<std::string>{
+auto inner::Sources_of(std::string const &target, bool const recursive)->std::set<std::string>{
 	if( fs::is_regular_file(target) ){
 		return{ target };
 	}
@@ -131,7 +135,7 @@ auto acn::Sources_of(std::string const &target, bool const recursive)->std::set<
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Judge_file(std::string const &path, Options const &opt)->Verdict{
+auto inner::Judge_file(std::string const &path, Options const &opt)->Verdict{
 	Load_option load_opt{ {}, opt.until, std::nullopt };
 
 	if(!opt.build_dir.empty()){
@@ -154,7 +158,7 @@ auto acn::Judge_file(std::string const &path, Options const &opt)->Verdict{
 	return judge(  program_of( load(path, load_opt) ), &base  );
 }
 
-void acn::Print_score(std::string const &title, Verdict const &verdict){
+void inner::Print_score(std::string const &title, Verdict const &verdict){
 	std::array<Subject, 5> const subjects = subjects_of(verdict.cost, verdict.nof_tokens);
 	std::cout << title << ": " << std::fixed << std::setprecision(1) << total_of(subjects) << " ";
 
@@ -165,7 +169,7 @@ void acn::Print_score(std::string const &title, Verdict const &verdict){
 	std::cout << "\n";
 }
 
-void acn::Print(std::string const &path, Verdict const &verdict, bool const verbose){
+void inner::Print(std::string const &path, Verdict const &verdict, bool const verbose){
 	for(Foul const &foul : verdict.fouls){
 		std::cout << path << ":" << foul.line << " [" << foul.rule << "] " << foul.what << "\n";
 	}
@@ -178,7 +182,7 @@ void acn::Print(std::string const &path, Verdict const &verdict, bool const verb
 	Print_score(path, verdict);
 }
 
-auto acn::Run(Options const &opt)->int{
+auto inner::Run(Options const &opt)->int{
 	std::set<std::string> const  
 		paths
 		= [&opt]{
@@ -213,12 +217,12 @@ auto acn::Run(Options const &opt)->int{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto main(int const argc, char const * const *argv)->int{
+auto main(int const argc, char const * const * const argv)->int{
 	try{
-		acn::Options const opt = acn::Parse_args({ argv + 1, argv + argc });
+		inner::Options const opt = inner::Parse_args({ argv + 1, argv + argc });
 
 		if(!opt.targets.empty()){
-			return acn::Run(opt);
+			return inner::Run(opt);
 		}
 
 		std::cerr

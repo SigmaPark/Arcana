@@ -12,12 +12,16 @@
 #include <memory>
 #include <stdexcept>
 
-namespace acn{
-	static auto Arguments_of(CXCompileCommand const command)->std::vector<std::string>;
+namespace{
+	namespace inner{
+		using namespace acn;
+
+		auto Arguments_of(CXCompileCommand const command)->std::vector<std::string>;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Arguments_of(CXCompileCommand const command)->std::vector<std::string>{
+auto inner::Arguments_of(CXCompileCommand const command)->std::vector<std::string>{
 	std::string const source = text_of( clang_CompileCommand_getFilename(command) );
 	unsigned const n = clang_CompileCommand_getNumArgs(command);
 	std::vector<std::string> res;
@@ -73,6 +77,6 @@ auto acn::flags_from(
 
 	return
 		clang_CompileCommands_getSize(commands) == 0 ? std::vector<std::string>{}
-		: Arguments_of( clang_CompileCommands_getCommand(commands, 0) )
+		: inner::Arguments_of( clang_CompileCommands_getCommand(commands, 0) )
 	;
 }

@@ -12,21 +12,25 @@
 #include <numeric>
 #include <utility>
 
-namespace acn{
-	static auto Nof_named(std::vector<Shape> const &shapes, std::string const &name)->long;
+namespace{
+	namespace inner{
+		using namespace acn;
 
-	static auto New_function(
-		Shape const &shape, Program const &program, Program const &base,
-		std::vector<std::string> const &calls
-	)->std::vector<Item>;
+		auto Nof_named(std::vector<Shape> const &shapes, std::string const &name)->long;
 
-	static auto New_functions(Program const &program, Program const &base)->std::vector<Item>;
+		auto New_function(
+			Shape const &shape, Program const &program, Program const &base,
+			std::vector<std::string> const &calls
+		)->std::vector<Item>;
 
-	static auto Beyond(
-		std::vector<Foul> const &found, std::vector<Foul> const &given
-	)->std::vector<Foul>;
+		auto New_functions(Program const &program, Program const &base)->std::vector<Item>;
 
-	static auto Fouls_against(Program const &program, Program const &base)->std::vector<Foul>;
+		auto Beyond(
+			std::vector<Foul> const &found, std::vector<Foul> const &given
+		)->std::vector<Foul>;
+
+		auto Fouls_against(Program const &program, Program const &base)->std::vector<Foul>;
+	}
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
@@ -45,7 +49,7 @@ auto acn::program_of(Source source)->Program{
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Nof_named(std::vector<Shape> const &shapes, std::string const &name)->long{
+auto inner::Nof_named(std::vector<Shape> const &shapes, std::string const &name)->long{
 	return
 		std::count_if(
 			shapes.cbegin(), shapes.cend(),
@@ -54,7 +58,7 @@ auto acn::Nof_named(std::vector<Shape> const &shapes, std::string const &name)->
 	;
 }
 
-auto acn::New_function(
+auto inner::New_function(
 	Shape const &shape, Program const &program, Program const &base,
 	std::vector<std::string> const &calls
 )->std::vector<Item>{
@@ -79,7 +83,7 @@ auto acn::New_function(
 	;
 }
 
-auto acn::New_functions(Program const &program, Program const &base)->std::vector<Item>{
+auto inner::New_functions(Program const &program, Program const &base)->std::vector<Item>{
 	return
 		gathered(
 			program.shapes,
@@ -93,7 +97,7 @@ auto acn::New_functions(Program const &program, Program const &base)->std::vecto
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::Beyond(
+auto inner::Beyond(
 	std::vector<Foul> const &found, std::vector<Foul> const &given
 )->std::vector<Foul>{
 	std::map<std::string, int> allowance;
@@ -111,7 +115,7 @@ auto acn::Beyond(
 	return res;
 }
 
-auto acn::Fouls_against(Program const &program, Program const &base)->std::vector<Foul>{
+auto inner::Fouls_against(Program const &program, Program const &base)->std::vector<Foul>{
 	return
 		joined_all(
 			{
@@ -125,11 +129,11 @@ auto acn::Fouls_against(Program const &program, Program const &base)->std::vecto
 }
 //--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$//--//--//--//--//-$
 
-auto acn::judge(Program const &program, Program const *base)->Verdict{
+auto acn::judge(Program const &program, Program const * const base)->Verdict{
 	Source const &source = *program.source;
 
 	std::vector<Item> const  
-		new_functions = base ? New_functions(program, *base) : std::vector<Item>{}
+		new_functions = base ? inner::New_functions(program, *base) : std::vector<Item>{}
 	;
 
 	return
@@ -147,7 +151,7 @@ auto acn::judge(Program const &program, Program const *base)->Verdict{
 				[](Cost const &sum, Shape const &s)->Cost{ return sum + cost_of(s); }
 			),
 			nof_tokens(base ? *base->source : source),
-			base ? Fouls_against(program, *base) : fouls_of(source, program.shapes),
+			base ? inner::Fouls_against(program, *base) : fouls_of(source, program.shapes),
 			joined_all( { new_functions, gathered(program.shapes, unearned_names) } )
 		}
 	;
