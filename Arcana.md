@@ -196,6 +196,9 @@ lab.cpp: 907.8  load 0.906 naming 0.924 chunk 0.902 volume 0.903 depth 0.905
 ### 7.1 빌드
 CMake 3.21 이상, C++17 컴파일러, libclang(14 이상)이 필요하다. `sh setup.sh`는 빌드한 뒤 시험을 돌리고 `arcana`로 제 소스를 검사한다. libclang을 찾지 못하면 `cmake -B build -DLLVM_ROOT=<LLVM 설치 폴더>`로 알려 준다.
 
+### 7.2 에이전트 스킬
+`claude/skills/arcana/SKILL.md`는 코딩 에이전트가 이 원칙에 따라 리팩토링하는 절차를 담는다. `sh setup.sh claude`로 Claude Code에 등록하고, `sh setup.sh doctor`로 빌드와 등록 상태를 확인한다. 스킬과 정본이 어긋나면 정본이 옳다.
+
 ---
 
 ## License
